@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Binary Converter — Convert to Octal/Decimal/Hex</title>
+  <style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;max-width:680px;margin:40px auto;color:#111}
+    label{display:block;margin-top:12px;font-weight:600}
+    input[type=text]{width:100%;padding:8px;margin-top:6px;font-size:16px}
+    .row{display:flex;gap:8px;margin-top:12px}
+    button{padding:8px 12px;font-size:15px}
+    .out{background:#ffffff;padding:10px;border-radius:6px;margin-top:10px}
+    .err{color:#c00;margin-top:8px}
+    .small{font-size:13px;color:#000000}
+    .copy{margin-left:8px}
+    
+  </style>
+</head>
+<body style ="background-color: #ffffff;">
+  <h1>Binary Converter</h1>
+  <p class="small">Enter a binary number (only 0 and 1). The page will convert it to decimal, octal and hexadecimal.</p>
+
+  <label for="binary">Binary input</label>
+  <input id="binary" type="text" placeholder="e.g. 101101" aria-label="binary input" />
+
+  <div class="row">
+    <button id="convert">Convert</button>
+    <button id="clear">Clear</button>
+    <button id="example">Example: 1101011</button>
+  </div>
+
+  <div id="error" class="err" role="status" aria-live="polite"></div>
+
+  <div id="results" class="out" hidden>
+    <div><strong>Decimal:</strong> <span id="dec"></span> <button class="copy" data-target="dec">Copy</button></div>
+    <div><strong>Octal:</strong> <span id="oct"></span> <button class="copy" data-target="oct">Copy</button></div>
+    <div><strong>Hex:</strong> <span id="hex"></span> <button class="copy" data-target="hex">Copy</button></div>
+    <div style="margin-top:8px" class="small">Note: Hex shown in uppercase.</div>
+  </div>
+
+  <script>
+    const input = document.getElementById('binary');
+    const convertBtn = document.getElementById('convert');
+    const clearBtn = document.getElementById('clear');
+    const exampleBtn = document.getElementById('example');
+    const errorEl = document.getElementById('error');
+    const results = document.getElementById('results');
+    const decEl = document.getElementById('dec');
+    const octEl = document.getElementById('oct');
+    const hexEl = document.getElementById('hex');
+
+    function validateBinary(s){
+      if(!s) return false;
+      // allow optional whitespace around and remove it
+      s = s.trim();
+      return /^[01]+$/.test(s);
+    }
+
+    function convert(){
+      const raw = input.value.trim();
+      if(!validateBinary(raw)){
+        errorEl.textContent = raw === '' ? 'Please enter a binary number.' : 'Invalid binary number — only digits 0 and 1 are allowed.';
+        results.hidden = true;
+        return;
+      }
+      errorEl.textContent = '';
+      // parse binary to number using BigInt for long inputs
+      try{
+        // Use BigInt so very long binary values still convert
+        const value = BigInt('0b' + raw);
+        decEl.textContent = value.toString(10);
+        octEl.textContent = value.toString(8);
+        hexEl.textContent = value.toString(16).toUpperCase();
+        results.hidden = false;
+      }catch(e){
+        errorEl.textContent = 'Conversion error: ' + (e.message || e);
+        results.hidden = true;
+      }
+    }
+
+    convertBtn.addEventListener('click', convert);
+    input.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') convert(); });
+    clearBtn.addEventListener('click', ()=>{ input.value = ''; results.hidden = true; errorEl.textContent = ''; input.focus(); });
+    exampleBtn.addEventListener('click', ()=>{ input.value = '1101011'; convert(); });
+
+    // copy buttons
+    document.querySelectorAll('.copy').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const target = btn.getAttribute('data-target');
+        const text = document.getElementById(target).textContent;
+        if(!text) return;
+        try{
+          await navigator.clipboard.writeText(text);
+          btn.textContent = 'Copied';
+          setTimeout(()=> btn.textContent = 'Copy', 1200);
+        }catch(_){
+          // fallback: select and copy using execCommand
+          const ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); document.body.removeChild(ta);
+          btn.textContent = 'Copied';
+          setTimeout(()=> btn.textContent = 'Copy', 1200);
+        }
+      });
+    });
+
+    // small convenience: paste binary from clipboard
+    input.addEventListener('paste', (e)=>{
+      setTimeout(()=>{
+        const v = input.value.trim();
+        if(validateBinary(v)) convert();
+      }, 10);
+    });
+  </script>
+</body>
+</html>
